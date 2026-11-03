@@ -28,15 +28,31 @@ export interface RandomizedOrders {
 export function buildRandomizedOrders(
   questions: QuestionOrderInput[],
   randomizeQuestions: boolean,
-  randomizeOptions: boolean
+  randomizeOptions: boolean,
+  questionsPerAttempt?: number | null
 ): RandomizedOrders {
   const sorted = [...questions].sort((a, b) => a.displayOrder - b.displayOrder);
-  const questionOrder = randomizeQuestions
-    ? shuffle(sorted.map((q) => q.id))
-    : sorted.map((q) => q.id);
+
+  let selectedQuestions: QuestionOrderInput[];
+  if (
+    questionsPerAttempt &&
+    questionsPerAttempt > 0 &&
+    questionsPerAttempt < sorted.length
+  ) {
+    // Pick a random subset of `questionsPerAttempt` questions from the pool
+    const poolShuffled = shuffle(sorted);
+    const subset = poolShuffled.slice(0, questionsPerAttempt);
+    selectedQuestions = randomizeQuestions
+      ? subset
+      : [...subset].sort((a, b) => a.displayOrder - b.displayOrder);
+  } else {
+    selectedQuestions = randomizeQuestions ? shuffle(sorted) : sorted;
+  }
+
+  const questionOrder = selectedQuestions.map((q) => q.id);
 
   const optionOrders: Record<string, string[]> = {};
-  for (const q of sorted) {
+  for (const q of selectedQuestions) {
     optionOrders[q.id] = randomizeOptions ? shuffle(q.optionIds) : q.optionIds;
   }
 

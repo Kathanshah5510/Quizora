@@ -95,6 +95,7 @@ export default async function ExamLandingPage({
       timerMode: true,
       perQuestionSeconds: true,
       attemptsAllowed: true,
+      questionsPerAttempt: true,
       allowBacktracking: true,
       allowExternalStudents: true,
       fullScreenRequired: true,
@@ -186,7 +187,14 @@ export default async function ExamLandingPage({
 
         {/* Exam info grid */}
         <div className="rounded-xl border border-border bg-card overflow-hidden divide-y divide-border">
-          <InfoRow label="Questions" value={`${exam._count.questions} question${exam._count.questions !== 1 ? "s" : ""}`} />
+          <InfoRow
+            label="Questions"
+            value={
+              exam.questionsPerAttempt && exam.questionsPerAttempt < exam._count.questions
+                ? `${exam.questionsPerAttempt} questions (randomly selected from ${exam._count.questions}-question pool)`
+                : `${exam._count.questions} question${exam._count.questions !== 1 ? "s" : ""}`
+            }
+          />
           <InfoRow label="Duration" value={formatDuration(exam.durationMinutes)} />
           <InfoRow label="Timer" value={TIMER_MODE_LABELS[exam.timerMode] ?? exam.timerMode} />
           {exam.timerMode === "PER_QUESTION" && exam.perQuestionSeconds && (

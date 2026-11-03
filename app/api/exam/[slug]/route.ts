@@ -17,6 +17,7 @@ const EXAM_SELECT = {
   timerMode: true,
   perQuestionSeconds: true,
   attemptsAllowed: true,
+  questionsPerAttempt: true,
   allowBacktracking: true,
   allowExternalStudents: true,
   fullScreenRequired: true,

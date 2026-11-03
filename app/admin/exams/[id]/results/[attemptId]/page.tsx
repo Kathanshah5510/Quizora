@@ -48,6 +48,7 @@ export default async function AttemptReviewPage({ params }: Props) {
       expiresAt: true,
       submissionId: true,
       tabViolations: true,
+      randomizedQuestionOrder: true,
       exam: {
         select: {
           id: true,
@@ -80,10 +81,17 @@ export default async function AttemptReviewPage({ params }: Props) {
 
   if (!attempt) notFound();
 
+  const assignedIds = Array.isArray(attempt.randomizedQuestionOrder)
+    ? (attempt.randomizedQuestionOrder as string[])
+    : null;
+
   // Load questions ordered by displayOrder, with all options including correct flag
   // This data is admin-only — correct answers are never sent to students
-  const questions = await db.question.findMany({
-    where: { examId },
+  const rawQuestions = await db.question.findMany({
+    where: {
+      examId,
+      ...(assignedIds && assignedIds.length > 0 ? { id: { in: assignedIds } } : {}),
+    },
     orderBy: { displayOrder: "asc" },
     select: {
       id: true,
@@ -101,6 +109,12 @@ export default async function AttemptReviewPage({ params }: Props) {
       },
     },
   });
+
+  const questions = assignedIds && assignedIds.length > 0
+    ? assignedIds
+        .map((id) => rawQuestions.find((q) => q.id === id))
+        .filter((q): q is (typeof rawQuestions)[number] => q !== undefined)
+    : rawQuestions;
 
   const responseMap = new Map(attempt.responses.map((r) => [r.questionId, r]));
   const perQ = (attempt.result?.perQuestionMarks ?? {}) as Record<

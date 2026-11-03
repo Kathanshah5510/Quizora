@@ -54,3 +54,5 @@ Thumbs.db
 prisma/migrations/.DS_Store
 
 /generated/prisma
+
+.vercel

@@ -72,6 +72,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
       ...(data.timerMode !== undefined && { timerMode: data.timerMode }),
       ...(data.perQuestionSeconds !== undefined && { perQuestionSeconds: data.perQuestionSeconds }),
       ...(data.attemptsAllowed !== undefined && { attemptsAllowed: data.attemptsAllowed }),
+      ...(data.questionsPerAttempt !== undefined && { questionsPerAttempt: data.questionsPerAttempt }),
       ...(data.randomizeQuestions !== undefined && { randomizeQuestions: data.randomizeQuestions }),
       ...(data.randomizeOptions !== undefined && { randomizeOptions: data.randomizeOptions }),
       ...(data.allowBacktracking !== undefined && { allowBacktracking: data.allowBacktracking }),

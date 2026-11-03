@@ -30,6 +30,7 @@ export async function POST(
           numericalAnswer: true,
         },
       },
+      randomizedQuestionOrder: true,
     },
   });
 
@@ -40,9 +41,16 @@ export async function POST(
     return NextResponse.json({ error: "Cannot grade an in-progress attempt" }, { status: 409 });
   }
 
-  // Load questions for this exam (with correct option IDs)
-  const questions = await db.question.findMany({
-    where: { examId },
+  const assignedIds = Array.isArray(attempt.randomizedQuestionOrder)
+    ? (attempt.randomizedQuestionOrder as string[])
+    : null;
+
+  // Load questions for this attempt (with correct option IDs)
+  const rawQuestions = await db.question.findMany({
+    where: {
+      examId,
+      ...(assignedIds && assignedIds.length > 0 ? { id: { in: assignedIds } } : {}),
+    },
     select: {
       id: true,
       type: true,
@@ -54,6 +62,12 @@ export async function POST(
       options: { select: { id: true, isCorrect: true } },
     },
   });
+
+  const questions = assignedIds && assignedIds.length > 0
+    ? assignedIds
+        .map((id) => rawQuestions.find((q) => q.id === id))
+        .filter((q): q is (typeof rawQuestions)[number] => q !== undefined)
+    : rawQuestions;
 
   const responseMap = new Map(
     attempt.responses.map((r) => [r.questionId, r])

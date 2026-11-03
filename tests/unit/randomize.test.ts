@@ -71,6 +71,56 @@ describe("buildRandomizedOrders — with randomization", () => {
   });
 });
 
+describe("buildRandomizedOrders — question pooling (subset selection)", () => {
+  const POOL_OF_18 = Array.from({ length: 18 }, (_, i) => ({
+    id: `q${i + 1}`,
+    displayOrder: i + 1,
+    optionIds: [`opt-${i + 1}-a`, `opt-${i + 1}-b`],
+  }));
+
+  it("selects exactly 10 questions from an 18-question pool", () => {
+    const { questionOrder, optionOrders } = buildRandomizedOrders(POOL_OF_18, false, false, 10);
+    expect(questionOrder).toHaveLength(10);
+    // Unique questions
+    expect(new Set(questionOrder).size).toBe(10);
+    // All 10 must be from the original pool
+    const poolIds = new Set(POOL_OF_18.map((q) => q.id));
+    for (const qId of questionOrder) {
+      expect(poolIds.has(qId)).toBe(true);
+    }
+    // optionOrders only contains entries for selected questions
+    expect(Object.keys(optionOrders)).toHaveLength(10);
+  });
+
+  it("preserves relative displayOrder when randomizeQuestions=false", () => {
+    const { questionOrder } = buildRandomizedOrders(POOL_OF_18, false, false, 10);
+    // Indices in POOL_OF_18 should be strictly increasing
+    const indices = questionOrder.map((id) =>
+      POOL_OF_18.findIndex((q) => q.id === id)
+    );
+    const sortedIndices = [...indices].sort((a, b) => a - b);
+    expect(indices).toEqual(sortedIndices);
+  });
+
+  it("returns all questions if questionsPerAttempt is equal to pool size", () => {
+    const { questionOrder } = buildRandomizedOrders(QUESTIONS, false, false, 3);
+    expect(questionOrder).toHaveLength(3);
+    expect(questionOrder).toEqual(["q1", "q2", "q3"]);
+  });
+
+  it("returns all questions if questionsPerAttempt is greater than pool size", () => {
+    const { questionOrder } = buildRandomizedOrders(QUESTIONS, false, false, 10);
+    expect(questionOrder).toHaveLength(3);
+    expect(questionOrder).toEqual(["q1", "q2", "q3"]);
+  });
+
+  it("returns all questions if questionsPerAttempt is null or undefined or <= 0", () => {
+    expect(buildRandomizedOrders(QUESTIONS, false, false, null).questionOrder).toHaveLength(3);
+    expect(buildRandomizedOrders(QUESTIONS, false, false, undefined).questionOrder).toHaveLength(3);
+    expect(buildRandomizedOrders(QUESTIONS, false, false, 0).questionOrder).toHaveLength(3);
+  });
+});
+
 describe("buildRandomizedOrders — edge cases", () => {
   it("handles empty question list", () => {
     const { questionOrder, optionOrders } = buildRandomizedOrders([], false, false);

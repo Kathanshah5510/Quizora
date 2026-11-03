@@ -28,6 +28,7 @@ export async function autoGradeAttempt(
       id: true,
       examId: true,
       status: true,
+      randomizedQuestionOrder: true,
       responses: {
         select: {
           questionId: true,
@@ -53,8 +54,17 @@ export async function autoGradeAttempt(
     return null;
   }
 
-  const questions = await db.question.findMany({
-    where: { examId: attempt.examId },
+  const assignedQuestionIds = Array.isArray(attempt.randomizedQuestionOrder)
+    ? (attempt.randomizedQuestionOrder as string[])
+    : null;
+
+  const rawQuestions = await db.question.findMany({
+    where: {
+      examId: attempt.examId,
+      ...(assignedQuestionIds && assignedQuestionIds.length > 0
+        ? { id: { in: assignedQuestionIds } }
+        : {}),
+    },
     select: {
       id: true,
       type: true,
@@ -67,6 +77,12 @@ export async function autoGradeAttempt(
       options: { select: { id: true, isCorrect: true } },
     },
   });
+
+  const questions = assignedQuestionIds && assignedQuestionIds.length > 0
+    ? assignedQuestionIds
+        .map((id) => rawQuestions.find((q) => q.id === id))
+        .filter((q): q is (typeof rawQuestions)[number] => q !== undefined)
+    : rawQuestions;
 
   const responseMap = new Map(attempt.responses.map((r) => [r.questionId, r]));
 

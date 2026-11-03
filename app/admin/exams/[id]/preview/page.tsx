@@ -34,6 +34,7 @@ export default async function PreviewPage({ params, searchParams }: Props) {
       timerMode: true,
       perQuestionSeconds: true,
       allowBacktracking: true,
+      questionsPerAttempt: true,
       randomizeQuestions: true,
       randomizeOptions: true,
       fullScreenRequired: true,
@@ -88,7 +89,8 @@ export default async function PreviewPage({ params, searchParams }: Props) {
       optionIds: q.options.map((o) => o.id),
     })),
     exam.randomizeQuestions,
-    exam.randomizeOptions
+    exam.randomizeOptions,
+    exam.questionsPerAttempt
   );
 
   // Map questions by ID for O(1) access
@@ -166,6 +168,11 @@ export default async function PreviewPage({ params, searchParams }: Props) {
             </span>
             {exam.allowBacktracking && (
               <span className="text-xs rounded bg-muted px-2 py-0.5">Backtracking ON</span>
+            )}
+            {exam.questionsPerAttempt && exam.questionsPerAttempt < rawQuestions.length && (
+              <span className="text-xs rounded bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-400 px-2 py-0.5">
+                Pool: {totalQuestions} of {rawQuestions.length} questions
+              </span>
             )}
             {exam.fullScreenRequired && (
               <span className="text-xs rounded bg-muted px-2 py-0.5">Full Screen Required</span>

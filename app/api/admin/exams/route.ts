@@ -62,6 +62,7 @@ export async function POST(req: NextRequest) {
       timerMode: parsed.data.timerMode,
       perQuestionSeconds: parsed.data.perQuestionSeconds ?? null,
       attemptsAllowed: parsed.data.attemptsAllowed,
+      questionsPerAttempt: parsed.data.questionsPerAttempt ?? null,
       randomizeQuestions: parsed.data.randomizeQuestions,
       randomizeOptions: parsed.data.randomizeOptions,
       allowBacktracking: parsed.data.allowBacktracking,

@@ -23,6 +23,7 @@ export const CreateExamSchema = z
       .min(1, "Must allow at least 1 attempt")
       .max(10, "Cannot exceed 10 attempts")
       .default(1),
+    questionsPerAttempt: z.number().int("Must be a whole number").min(1, "Must be at least 1").optional().nullable(),
     randomizeQuestions: z.boolean().default(false),
     randomizeOptions: z.boolean().default(false),
     allowBacktracking: z.boolean().default(true),
@@ -79,6 +80,7 @@ export const UpdateExamSchema = z
     timerMode: z.enum(["WHOLE_QUIZ", "PER_QUESTION"]).optional(),
     perQuestionSeconds: z.number().int().min(10).max(3600).optional().nullable(),
     attemptsAllowed: z.number().int().min(1).max(10).optional(),
+    questionsPerAttempt: z.number().int("Must be a whole number").min(1, "Must be at least 1").optional().nullable(),
     randomizeQuestions: z.boolean().optional(),
     randomizeOptions: z.boolean().optional(),
     allowBacktracking: z.boolean().optional(),
@@ -125,6 +127,9 @@ export function parseExamFormData(formData: FormData): Record<string, unknown> {
       ? Number(formData.get("perQuestionSeconds"))
       : null,
     attemptsAllowed: Number(formData.get("attemptsAllowed")) || 1,
+    questionsPerAttempt: formData.get("questionsPerAttempt")
+      ? Number(formData.get("questionsPerAttempt"))
+      : null,
     randomizeQuestions: formData.has("randomizeQuestions"),
     randomizeOptions: formData.has("randomizeOptions"),
     allowBacktracking: formData.has("allowBacktracking"),

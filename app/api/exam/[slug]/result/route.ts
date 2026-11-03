@@ -31,6 +31,7 @@ export async function GET(
       submittedAt: true,
       submissionId: true,
       examId: true,
+      randomizedQuestionOrder: true,
       exam: {
         select: {
           title: true,
@@ -99,9 +100,16 @@ export async function GET(
       ? attempt.result.isReleased
       : !availabilityEnd || new Date() > availabilityEnd;
 
+  const assignedIds = Array.isArray(attempt.randomizedQuestionOrder)
+    ? (attempt.randomizedQuestionOrder as string[])
+    : null;
+
   // Build per-question breakdown with correct answers (only sent when showAnswers is true)
-  const questions = await db.question.findMany({
-    where: { examId: attempt.examId },
+  const rawQuestions = await db.question.findMany({
+    where: {
+      examId: attempt.examId,
+      ...(assignedIds && assignedIds.length > 0 ? { id: { in: assignedIds } } : {}),
+    },
     orderBy: { displayOrder: "asc" },
     select: {
       id: true,
@@ -119,6 +127,12 @@ export async function GET(
       },
     },
   });
+
+  const questions = assignedIds && assignedIds.length > 0
+    ? assignedIds
+        .map((id) => rawQuestions.find((q) => q.id === id))
+        .filter((q): q is (typeof rawQuestions)[number] => q !== undefined)
+    : rawQuestions;
 
   const responseMap = new Map(attempt.responses.map((r) => [r.questionId, r]));
   const perQ = (attempt.result.perQuestionMarks ?? {}) as unknown as Record<string, PerQuestionMark>;

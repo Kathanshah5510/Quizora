@@ -80,7 +80,11 @@ export default async function ExamDetailPage({
             <Link href={`/admin/courses/${exam.course.id}`} className="font-mono hover:text-primary transition-colors">
               {exam.course.code}
             </Link>
-            <span>{exam._count.questions} question{exam._count.questions !== 1 ? "s" : ""}</span>
+            <span>
+              {exam.questionsPerAttempt && exam.questionsPerAttempt < exam._count.questions
+                ? `${exam.questionsPerAttempt} of ${exam._count.questions} questions (pooled)`
+                : `${exam._count.questions} question${exam._count.questions !== 1 ? "s" : ""}`}
+            </span>
             <span>{exam._count.roster} students on roster</span>
             <span>{exam._count.attempts} attempt{exam._count.attempts !== 1 ? "s" : ""}</span>
           </div>
@@ -119,6 +123,7 @@ export default async function ExamDetailPage({
           timerMode: exam.timerMode,
           perQuestionSeconds: exam.perQuestionSeconds ?? null,
           attemptsAllowed: exam.attemptsAllowed,
+          questionsPerAttempt: exam.questionsPerAttempt ?? null,
           randomizeQuestions: exam.randomizeQuestions,
           randomizeOptions: exam.randomizeOptions,
           allowBacktracking: exam.allowBacktracking,

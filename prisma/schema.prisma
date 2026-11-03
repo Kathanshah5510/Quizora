@@ -158,6 +158,7 @@ model Exam {
   // Behaviour flags
   randomizeQuestions        Boolean @default(false)
   randomizeOptions          Boolean @default(false)
+  questionsPerAttempt       Int?
   allowBacktracking         Boolean @default(true)
   allowExternalStudents     Boolean @default(false)
   continueAfterAvailability Boolean @default(false)

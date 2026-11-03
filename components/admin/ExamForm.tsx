@@ -20,6 +20,7 @@ type DefaultValues = {
   timerMode?: string;
   perQuestionSeconds?: number | null;
   attemptsAllowed?: number;
+  questionsPerAttempt?: number | null;
   randomizeQuestions?: boolean;
   randomizeOptions?: boolean;
   allowBacktracking?: boolean;
@@ -266,6 +267,25 @@ export default function ExamForm({ action, courses, defaultValues, isEdit = fals
               disabled={pending}
               className={inputCls}
             />
+          </div>
+
+          <div className="space-y-1.5 max-w-xs">
+            <Label htmlFor="questionsPerAttempt">
+              Questions per Attempt <span className="text-xs text-muted-foreground font-normal">(Question Pool)</span>
+            </Label>
+            <input
+              id="questionsPerAttempt"
+              name="questionsPerAttempt"
+              type="number"
+              min={1}
+              placeholder="All questions"
+              defaultValue={defaultValues?.questionsPerAttempt ?? ""}
+              disabled={pending}
+              className={inputCls}
+            />
+            <p className="text-xs text-muted-foreground">
+              Leave blank to give all questions. If set (e.g. 10), each student gets a random subset of 10 questions from the pool.
+            </p>
           </div>
 
           <div className="sm:col-span-2 space-y-3">

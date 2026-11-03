@@ -84,6 +84,7 @@ export async function POST(
         durationMinutes: true,
         timerMode: true,
         perQuestionSeconds: true,
+        questionsPerAttempt: true,
         randomizeQuestions: true,
         randomizeOptions: true,
         allowBacktracking: true,
@@ -235,7 +236,8 @@ export async function POST(
       optionIds: q.options.map((o: { id: string }) => o.id),
     })),
     exam.randomizeQuestions,
-    exam.randomizeOptions
+    exam.randomizeOptions,
+    exam.questionsPerAttempt
   );
 
   // Server-authoritative expiry

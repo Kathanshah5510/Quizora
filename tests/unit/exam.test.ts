@@ -88,6 +88,16 @@ describe("CreateExamSchema", () => {
     expect(result.success).toBe(false);
   });
 
+  it("accepts valid questionsPerAttempt", () => {
+    const result = CreateExamSchema.safeParse({ ...baseValid, questionsPerAttempt: 10 });
+    expect(result.success).toBe(true);
+  });
+
+  it("rejects questionsPerAttempt of 0 or negative", () => {
+    expect(CreateExamSchema.safeParse({ ...baseValid, questionsPerAttempt: 0 }).success).toBe(false);
+    expect(CreateExamSchema.safeParse({ ...baseValid, questionsPerAttempt: -5 }).success).toBe(false);
+  });
+
   it("rejects negative defaultNegativeMarks", () => {
     const result = CreateExamSchema.safeParse({ ...baseValid, defaultNegativeMarks: -1 });
     expect(result.success).toBe(false);
