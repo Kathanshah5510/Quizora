@@ -14,7 +14,7 @@ interface MediaUploaderProps {
   onChange: (asset: CurrentAsset | null) => void;
 }
 
-const MAX_BYTES = 5 * 1024 * 1024;
+const MAX_BYTES = 4 * 1024 * 1024;
 const ACCEPT = "image/jpeg,image/png,image/gif,image/webp";
 const ACCEPT_TYPES = ["image/jpeg", "image/png", "image/gif", "image/webp"];
 
@@ -31,7 +31,7 @@ export default function MediaUploader({ defaultAsset, onChange }: MediaUploaderP
       return;
     }
     if (file.size > MAX_BYTES) {
-      setError("File too large. Maximum size is 5 MB.");
+      setError("File too large. Maximum size is 4 MB.");
       return;
     }
 
@@ -146,7 +146,7 @@ export default function MediaUploader({ defaultAsset, onChange }: MediaUploaderP
               <span className="font-medium text-foreground">
                 {dragging ? "Drop image here" : "Click or drag & drop an image"}
               </span>
-              <span className="text-xs">JPEG, PNG, GIF, WebP — max 5 MB</span>
+              <span className="text-xs">JPEG, PNG, GIF, WebP — max 4 MB</span>
             </>
           )}
         </button>

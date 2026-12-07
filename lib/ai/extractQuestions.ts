@@ -169,122 +169,157 @@ Rules:
 
 Respond with ONLY a valid JSON array — no markdown, no code fences, no explanation.`;
 
-export async function extractQuestionsFromText(text: string): Promise<ExtractResult> {
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) throw new QuestionExtractionNotConfiguredError();
+const GEMINI_BASE = "https://generativelanguage.googleapis.com/v1beta/models";
 
-  const model = process.env.GEMINI_MODEL ?? "gemini-2.5-flash";
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+// Large enough for hundreds of questions; billed only for tokens actually produced.
+const MAX_OUTPUT_TOKENS = 65536;
 
-  const res = await fetch(url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      contents: [
-        {
-          parts: [
-            { text: `${TEXT_EXTRACTION_PROMPT}\n\nContent to parse:\n\`\`\`\n${text.slice(0, 50000)}\n\`\`\`` },
-          ],
-        },
-      ],
-      generationConfig: { maxOutputTokens: 8192, temperature: 0.1 },
-    }),
-  });
+const DEFAULT_MODEL = "gemini-3.5-flash";
 
-  if (!res.ok) {
-    const errText = await res.text().catch(() => "");
-    throw new QuestionExtractionError(`AI provider responded with ${res.status}: ${errText.slice(0, 300)}`);
-  }
+// Tried in order when the configured model is overloaded or has been retired.
+// The "-latest" alias tracks whatever Google currently serves, so it outlives
+// individual model retirements.
+const FALLBACK_MODELS = ["gemini-3.5-flash", "gemini-flash-latest"];
 
-  const data = await res.json();
-  const rawText: string = data?.candidates?.[0]?.content?.parts?.[0]?.text ?? "";
-  if (!rawText) throw new QuestionExtractionError("AI provider returned an empty response");
-
-  const jsonMatch = rawText.match(/\[[\s\S]*\]/);
-  if (!jsonMatch) {
-    throw new QuestionExtractionError(`AI response did not contain a JSON array. Raw: ${rawText.slice(0, 300)}`);
-  }
-
-  let parsed: unknown[];
-  try {
-    parsed = JSON.parse(jsonMatch[0]);
-  } catch {
-    throw new QuestionExtractionError("Failed to parse AI response as JSON array");
-  }
-
-  if (!Array.isArray(parsed)) throw new QuestionExtractionError("AI returned a non-array JSON value");
-
-  const questions = parsed.map(normalizeQuestion).filter((q): q is ExtractedQuestion => q !== null);
-  return { questions, rawResponse: rawText };
+function candidateModels(): string[] {
+  const primary = process.env.GEMINI_MODEL || DEFAULT_MODEL;
+  return [primary, ...FALLBACK_MODELS.filter((m) => m !== primary)];
 }
 
-export async function extractQuestionsFromPDF(
-  pdfBase64: string,
-  fileSizeBytes: number
-): Promise<ExtractResult> {
+function generationConfig(model: string, disableThinking: boolean): Record<string, unknown> {
+  const config: Record<string, unknown> = {
+    maxOutputTokens: MAX_OUTPUT_TOKENS,
+    temperature: 0.1,
+    // Constrains the model to emit valid JSON instead of prose or code fences.
+    responseMimeType: "application/json",
+  };
+  // Flash models "think" before answering by default. Those tokens count
+  // against maxOutputTokens (which truncated long question lists mid-JSON) and
+  // occasionally left malformed JSON. Extraction needs no reasoning.
+  if (disableThinking && /flash/.test(model)) config.thinkingConfig = { thinkingBudget: 0 };
+  return config;
+}
+
+function parseQuestionArray(rawText: string): unknown[] {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(rawText);
+  } catch {
+    const match = rawText.match(/\[[\s\S]*\]/);
+    if (!match) {
+      throw new QuestionExtractionError(
+        `AI response did not contain a JSON array. Raw: ${rawText.slice(0, 300)}`
+      );
+    }
+    try {
+      parsed = JSON.parse(match[0]);
+    } catch {
+      throw new QuestionExtractionError("Failed to parse AI response as a JSON array");
+    }
+  }
+  if (!Array.isArray(parsed)) throw new QuestionExtractionError("AI returned a non-array JSON value");
+  return parsed;
+}
+
+// The import routes allow 60s (maxDuration); stay safely under it so a slow
+// provider produces a clear error instead of a platform timeout.
+const TIME_BUDGET_MS = 50_000;
+const REQUEST_TIMEOUT_MS = 40_000;
+const MIN_USEFUL_ATTEMPT_MS = 5_000;
+
+async function requestModel(
+  model: string,
+  apiKey: string,
+  parts: unknown[],
+  timeoutMs: number
+): Promise<Response> {
+  const send = (disableThinking: boolean) =>
+    fetch(`${GEMINI_BASE}/${model}:generateContent`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+      body: JSON.stringify({
+        contents: [{ parts }],
+        generationConfig: generationConfig(model, disableThinking),
+      }),
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+
+  const res = await send(true);
+  // A model that rejects the thinking override is retried without it.
+  if (res.status === 400) return send(false);
+  return res;
+}
+
+const BUSY_MESSAGE =
+  "The AI service is busy right now. Please wait a minute and try again.";
+
+async function generateQuestions(parts: unknown[]): Promise<ExtractResult> {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) throw new QuestionExtractionNotConfiguredError();
 
-  const model = process.env.GEMINI_MODEL ?? "gemini-2.5-flash";
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+  const deadline = Date.now() + TIME_BUDGET_MS;
+  let res: Response | null = null;
+  let busy = false;
+  let failure = "";
 
-  const maxTokens = Math.min(8192, Math.max(2048, Math.ceil(fileSizeBytes / 500)));
+  for (const model of candidateModels()) {
+    const remaining = deadline - Date.now();
+    if (remaining < MIN_USEFUL_ATTEMPT_MS) break;
 
-  const res = await fetch(url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      contents: [
-        {
-          parts: [
-            {
-              inlineData: {
-                mimeType: "application/pdf",
-                data: pdfBase64,
-              },
-            },
-            { text: EXTRACTION_PROMPT },
-          ],
-        },
-      ],
-      generationConfig: {
-        maxOutputTokens: maxTokens,
-        temperature: 0.1,
-      },
-    }),
-  });
+    try {
+      res = await requestModel(model, apiKey, parts, Math.min(REQUEST_TIMEOUT_MS, remaining));
+    } catch {
+      // Timed out or network error: treat like an overloaded model.
+      busy = true;
+      res = null;
+      continue;
+    }
+    if (res.ok) break;
 
-  if (!res.ok) {
     const errText = await res.text().catch(() => "");
-    throw new QuestionExtractionError(`AI provider responded with ${res.status}: ${errText.slice(0, 300)}`);
+    failure = `AI provider responded with ${res.status}: ${errText.slice(0, 300)}`;
+    // Overloaded (429/503) or retired (404) -> try the next model. Anything else
+    // (bad key, bad request) will not improve with a different model.
+    if (![404, 429, 503].includes(res.status)) throw new QuestionExtractionError(failure);
+    if (res.status !== 404) busy = true;
+    res = null;
   }
+
+  if (!res) throw new QuestionExtractionError(busy ? BUSY_MESSAGE : failure || BUSY_MESSAGE);
 
   const data = await res.json();
-  const rawText: string = data?.candidates?.[0]?.content?.parts?.[0]?.text ?? "";
-  if (!rawText) throw new QuestionExtractionError("AI provider returned an empty response");
+  const candidate = data?.candidates?.[0];
+  const rawText: string = (candidate?.content?.parts ?? [])
+    .filter((p: { thought?: boolean }) => !p?.thought)
+    .map((p: { text?: string }) => p?.text ?? "")
+    .join("");
 
-  // Extract JSON array from response
-  const jsonMatch = rawText.match(/\[[\s\S]*\]/);
-  if (!jsonMatch) {
+  if (candidate?.finishReason === "MAX_TOKENS") {
     throw new QuestionExtractionError(
-      `AI response did not contain a JSON array. Raw: ${rawText.slice(0, 300)}`
+      "This file has more questions than can be processed at once. Split it into smaller files and import them separately."
     );
   }
+  if (!rawText.trim()) throw new QuestionExtractionError("AI provider returned an empty response");
 
-  let parsed: unknown[];
-  try {
-    parsed = JSON.parse(jsonMatch[0]);
-  } catch {
-    throw new QuestionExtractionError(`Failed to parse AI response as JSON array`);
-  }
-
-  if (!Array.isArray(parsed)) {
-    throw new QuestionExtractionError("AI returned a non-array JSON value");
-  }
-
-  const questions = parsed
+  const questions = parseQuestionArray(rawText)
     .map(normalizeQuestion)
     .filter((q): q is ExtractedQuestion => q !== null);
 
   return { questions, rawResponse: rawText };
+}
+
+export async function extractQuestionsFromText(text: string): Promise<ExtractResult> {
+  return generateQuestions([
+    { text: `${TEXT_EXTRACTION_PROMPT}\n\nContent to parse:\n\`\`\`\n${text.slice(0, 200000)}\n\`\`\`` },
+  ]);
+}
+
+export async function extractQuestionsFromPDF(
+  pdfBase64: string,
+  _fileSizeBytes?: number
+): Promise<ExtractResult> {
+  return generateQuestions([
+    { inlineData: { mimeType: "application/pdf", data: pdfBase64 } },
+    { text: EXTRACTION_PROMPT },
+  ]);
 }

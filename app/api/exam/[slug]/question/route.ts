@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { mediaUrl } from "@/lib/utils/mediaUrl";
 import { computeTimerState } from "@/lib/exam/timer";
 import { checkRateLimit } from "@/lib/exam/rateLimit";
 
@@ -103,12 +104,12 @@ export async function GET(
       text: true,
       marks: true,
       negativeMarks: true,
-      mediaAsset: { select: { storageKey: true, filename: true } },
+      mediaAsset: { select: { id: true } },
       options: {
         select: {
           id: true,
           text: true,
-          mediaAsset: { select: { storageKey: true, filename: true } },
+          mediaAsset: { select: { id: true } },
           // isCorrect intentionally excluded
         },
       },
@@ -130,7 +131,7 @@ export async function GET(
     .map((o) => ({
       id: o!.id,
       text: o!.text,
-      mediaUrl: o!.mediaAsset ? `/${o!.mediaAsset.storageKey}` : null,
+      mediaUrl: o!.mediaAsset ? mediaUrl(o!.mediaAsset.id) : null,
     }));
 
   // Load student's saved response for this question (if any)
@@ -150,7 +151,7 @@ export async function GET(
       text: question.text,
       marks: Number(question.marks),
       negativeMarks: Number(question.negativeMarks),
-      mediaUrl: question.mediaAsset ? `/${question.mediaAsset.storageKey}` : null,
+      mediaUrl: question.mediaAsset ? mediaUrl(question.mediaAsset.id) : null,
       options: orderedOptions,
     },
     index,

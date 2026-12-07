@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { saveUploadedFile, MediaValidationError } from "@/lib/utils/mediaStorage";
+import { readUploadedImage, MediaValidationError } from "@/lib/utils/mediaStorage";
+import { mediaUrl } from "@/lib/utils/mediaUrl";
 
 export async function POST(req: NextRequest) {
   const user = await requireAdmin();
@@ -20,24 +21,26 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const saved = await saveUploadedFile(file);
+    const image = await readUploadedImage(file);
 
     const asset = await db.mediaAsset.create({
       data: {
-        filename: saved.filename,
-        mimeType: saved.mimeType,
-        sizeBytes: saved.sizeBytes,
-        storageKey: saved.storageKey,
-        storageProvider: "LOCAL",
+        filename: image.filename,
+        mimeType: image.mimeType,
+        sizeBytes: image.sizeBytes,
+        storageKey: `db/${crypto.randomUUID()}`,
+        storageProvider: "DATABASE",
+        data: new Uint8Array(image.data),
         uploadedById: user.id,
       },
+      select: { id: true },
     });
 
     return NextResponse.json({
       id: asset.id,
-      url: saved.url,
-      filename: saved.filename,
-      sizeBytes: saved.sizeBytes,
+      url: mediaUrl(asset.id),
+      filename: image.filename,
+      sizeBytes: image.sizeBytes,
     });
   } catch (err) {
     if (err instanceof MediaValidationError) {

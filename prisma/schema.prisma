@@ -74,6 +74,7 @@ enum StorageProvider {
   LOCAL
   S3
   R2
+  DATABASE
 }
 
 enum ExamEventType {
@@ -430,6 +431,9 @@ model MediaAsset {
   sizeBytes       Int
   storageKey      String
   storageProvider StorageProvider @default(LOCAL)
+  // Image bytes when storageProvider is DATABASE. Serverless hosts have no
+  // persistent disk, so uploads are kept in Postgres and served by /api/media/[id].
+  data            Bytes?
   uploadedById    String?
   createdAt       DateTime        @default(now())
 

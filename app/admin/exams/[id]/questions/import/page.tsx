@@ -47,11 +47,11 @@ export default async function ImportQuestionsPage({
             Questions
           </Link>
           <span>/</span>
-          <span className="text-foreground">Import from CSV</span>
+          <span className="text-foreground">Import from Excel / CSV</span>
         </div>
-        <h1 className="text-xl font-bold text-foreground mt-3">Import Questions from CSV</h1>
+        <h1 className="text-xl font-bold text-foreground mt-3">Import Questions from Excel / CSV</h1>
         <p className="text-sm text-muted-foreground mt-1">
-          Upload any CSV or text file — AI extracts and normalizes questions regardless of column format.
+          Upload an Excel (.xlsx), CSV or text file — AI extracts and normalizes questions regardless of column format.
         </p>
       </div>
 

@@ -8,6 +8,10 @@ import {
   type ExtractedQuestion,
 } from "@/lib/ai/extractQuestions";
 import { requireExamAccess } from "@/lib/courseAccess";
+import { importFileToText, ImportFileError } from "@/lib/utils/spreadsheet";
+
+// AI extraction of a large file can take well over Vercel's default timeout.
+export const maxDuration = 60;
 
 const MAX_SIZE = 5 * 1024 * 1024; // 5 MB
 
@@ -98,11 +102,14 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     if (file.size > MAX_SIZE) {
       return NextResponse.json({ error: "File too large (max 5 MB)" }, { status: 413 });
     }
-    fileText = await file.text();
+    fileText = await importFileToText(file);
     if (!fileText.trim()) {
       return NextResponse.json({ error: "The file appears to be empty" }, { status: 400 });
     }
-  } catch {
+  } catch (err) {
+    if (err instanceof ImportFileError) {
+      return NextResponse.json({ error: err.message }, { status: 422 });
+    }
     return NextResponse.json({ error: "Failed to read uploaded file" }, { status: 400 });
   }
 

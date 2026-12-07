@@ -7,6 +7,7 @@ import Image from "next/image";
 import { useExamGuard } from "@/components/exam/useExamGuard";
 import ThemeToggle from "@/components/ThemeToggle";
 import RichText from "@/components/RichText";
+import { questionTypeInfo } from "@/lib/exam/questionTypes";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -130,8 +131,17 @@ function QuestionView({
     }
   };
 
+  const typeInfo = questionTypeInfo(question.type);
+
   return (
     <div className="space-y-4">
+      <div className="flex items-center gap-2 flex-wrap">
+        <span className="rounded-full bg-primary/10 text-primary px-2.5 py-0.5 text-xs font-semibold">
+          {typeInfo.label}
+        </span>
+        {typeInfo.hint && <span className="text-xs text-muted-foreground">{typeInfo.hint}</span>}
+      </div>
+
       <div className="flex items-start justify-between gap-2">
         <div className="font-medium text-base leading-relaxed flex-1">
           <RichText text={question.text} />
@@ -144,6 +154,7 @@ function QuestionView({
 
       {question.mediaUrl && (
         <Image
+          unoptimized
           src={question.mediaUrl}
           alt="Question illustration"
           width={800}
@@ -169,9 +180,9 @@ function QuestionView({
                       : "hover:bg-accent hover:text-accent-foreground"
                   }`}
                 >
-                  {opt.text}
+                  <span className="whitespace-pre-wrap">{opt.text}</span>
                   {opt.mediaUrl && (
-                    <Image src={opt.mediaUrl} alt="" width={400} height={96} className="mt-2 max-h-24 w-auto rounded" />
+                    <Image unoptimized src={opt.mediaUrl} alt="" width={400} height={96} className="mt-2 max-h-24 w-auto rounded" />
                   )}
                 </button>
               </li>

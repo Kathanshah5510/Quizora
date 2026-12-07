@@ -2,6 +2,7 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import rehypeRaw from "rehype-raw";
 import rehypeSanitize, { defaultSchema } from "rehype-sanitize";
+import { preserveIndentation } from "@/lib/richtext/indent";
 
 /**
  * Question/explanation text is stored as Markdown. rehype-raw lets inline HTML
@@ -35,7 +36,7 @@ export default function RichText({ text, className }: RichTextProps) {
         remarkPlugins={[remarkGfm]}
         rehypePlugins={[rehypeRaw, [rehypeSanitize, schema]]}
       >
-        {text}
+        {preserveIndentation(text)}
       </ReactMarkdown>
     </div>
   );

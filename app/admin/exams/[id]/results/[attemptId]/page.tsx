@@ -1,11 +1,13 @@
 import { Metadata } from "next";
 import Link from "next/link";
+import Image from "next/image";
 import { notFound, redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { formatDateTime } from "@/lib/utils";
 import { buildResultSummary } from "@/lib/results/resultDomain";
 import RichText from "@/components/RichText";
+import { mediaUrl } from "@/lib/utils/mediaUrl";
 import { requireExamAccess } from "@/lib/courseAccess";
 
 export const metadata: Metadata = { title: "Attempt Review" };
@@ -103,6 +105,7 @@ export default async function AttemptReviewPage({ params }: Props) {
       numericalTolerance: true,
       textAnswer: true,
       displayOrder: true,
+      mediaAsset: { select: { id: true } },
       options: {
         orderBy: { displayOrder: "asc" },
         select: { id: true, text: true, isCorrect: true },
@@ -265,6 +268,16 @@ export default async function AttemptReviewPage({ params }: Props) {
                   <div className="text-sm font-medium text-foreground mt-1">
                     <RichText text={q.text} />
                   </div>
+                  {q.mediaAsset && (
+                    <Image
+                      unoptimized
+                      src={mediaUrl(q.mediaAsset.id)}
+                      alt="Question illustration"
+                      width={800}
+                      height={600}
+                      className="mt-2 max-h-64 w-auto max-w-full rounded border border-border"
+                    />
+                  )}
                 </div>
                 <div className="shrink-0 text-right">
                   {grade ? (

@@ -3,9 +3,11 @@
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
+import Image from "next/image";
 import CopyButton from "@/components/CopyButton";
 import { APP_TIME_ZONE } from "@/lib/datetime";
 import RichText from "@/components/RichText";
+import { questionTypeInfo } from "@/lib/exam/questionTypes";
 
 interface QuestionResult {
   questionId: string;
@@ -13,6 +15,7 @@ interface QuestionResult {
   text: string;
   displayOrder: number;
   marks: number;
+  mediaUrl: string | null;
   // Student's response
   selectedOptionIds: string[] | null;
   textAnswer: string | null;
@@ -356,7 +359,7 @@ export default function ResultPage() {
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
                         <span className="text-xs font-semibold text-muted-foreground">Q{idx + 1}</span>
-                        <span className="text-xs rounded bg-muted px-1.5 py-0.5 font-mono">{q.type}</span>
+                        <span className="text-xs rounded bg-muted px-1.5 py-0.5">{questionTypeInfo(q.type).label}</span>
                         {q.gradingStatus === "pending" && (
                           <span className="text-xs rounded-full bg-yellow-100 dark:bg-yellow-900/30 text-yellow-700 dark:text-yellow-400 px-2 py-0.5">
                             Pending
@@ -376,6 +379,16 @@ export default function ResultPage() {
                       <div className="text-sm font-medium text-foreground mt-1.5 leading-snug">
                         <RichText text={q.text} />
                       </div>
+                      {q.mediaUrl && (
+                        <Image
+                          unoptimized
+                          src={q.mediaUrl}
+                          alt="Question illustration"
+                          width={800}
+                          height={600}
+                          className="mt-2 max-w-full h-auto max-h-72 w-auto rounded border border-border"
+                        />
+                      )}
                     </div>
                     <div className="shrink-0 text-right">
                       <p className="font-mono text-sm font-semibold text-foreground">
@@ -408,7 +421,7 @@ export default function ResultPage() {
                               {selected ? "●" : "○"}
                             </span>
                             <span
-                              className={`flex-1 ${selected ? "font-medium" : ""} ${
+                              className={`flex-1 whitespace-pre-wrap ${selected ? "font-medium" : ""} ${
                                 correct ? "text-foreground" : "text-muted-foreground"
                               }`}
                             >

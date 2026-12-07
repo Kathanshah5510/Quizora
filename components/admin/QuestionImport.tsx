@@ -296,13 +296,13 @@ export default function QuestionImport({ examId }: Props) {
             AI will intelligently extract questions from any format. Max 5 MB.
           </p>
           <p className="text-xs text-muted-foreground mt-0.5">
-            Accepts: CSV, TSV, Excel exports (.csv), or plain text
+            Accepts: Excel (.xlsx), CSV, TSV, or plain text
           </p>
         </div>
         <input
           ref={fileRef}
           type="file"
-          accept=".csv,.tsv,.txt,text/csv,text/plain,text/tab-separated-values"
+          accept=".csv,.tsv,.txt,.xlsx,text/csv,text/plain,text/tab-separated-values,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
           className="hidden"
           id="csv-file-input"
           onChange={(e) => {

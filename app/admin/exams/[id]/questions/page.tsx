@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { mediaUrl } from "@/lib/utils/mediaUrl";
 import QuestionReorderList from "./QuestionReorderList";
 import { canAccessCourse } from "@/lib/courseAccess";
 
@@ -59,7 +60,7 @@ export default async function QuestionsPage({
         select: { text: true, isCorrect: true, displayOrder: true },
         orderBy: { displayOrder: "asc" },
       },
-      mediaAsset: { select: { storageKey: true } },
+      mediaAsset: { select: { id: true } },
     },
   });
 
@@ -185,7 +186,7 @@ export default async function QuestionsPage({
             numericalAnswer: q.numericalAnswer !== null ? Number(q.numericalAnswer) : null,
             numericalTolerance: q.numericalTolerance !== null ? Number(q.numericalTolerance) : null,
             textAnswer: q.textAnswer,
-            mediaUrl: q.mediaAsset ? `/${q.mediaAsset.storageKey}` : null,
+            mediaUrl: q.mediaAsset ? mediaUrl(q.mediaAsset.id) : null,
           }))}
           typeLabels={TYPE_LABELS}
           typeColors={TYPE_COLORS}

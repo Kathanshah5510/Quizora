@@ -1,21 +1,14 @@
-import { writeFile, mkdir } from "fs/promises";
-import { join } from "path";
-import { v4 as uuidv4 } from "uuid";
+const ALLOWED_MIME = new Set(["image/jpeg", "image/png", "image/gif", "image/webp"]);
 
-const ALLOWED_MIME = new Set([
-  "image/jpeg",
-  "image/png",
-  "image/gif",
-  "image/webp",
-]);
-const MAX_BYTES = 5 * 1024 * 1024; // 5 MB
+// Vercel rejects request bodies over 4.5 MB (and caps responses at the same
+// size), so the limit has to sit below that.
+export const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
 
-export interface SavedMedia {
-  storageKey: string; // relative path from public/: "uploads/<filename>"
-  url: string;        // "/uploads/<filename>"
-  filename: string;   // sanitized original filename
-  mimeType: string;
+export interface ValidatedImage {
+  filename: string; // sanitised original filename
+  mimeType: string; // detected from the file contents, not from the upload headers
   sizeBytes: number;
+  data: Buffer;
 }
 
 export class MediaValidationError extends Error {
@@ -32,33 +25,39 @@ function sanitizeFilename(name: string): string {
     .slice(0, 120);
 }
 
-export async function saveUploadedFile(file: File): Promise<SavedMedia> {
-  if (!ALLOWED_MIME.has(file.type)) {
-    throw new MediaValidationError(
-      "Only JPEG, PNG, GIF, and WebP images are allowed"
-    );
+/** Identifies an image from its leading bytes. The browser-supplied type is not trusted. */
+export function detectImageType(buf: Buffer): string | null {
+  if (buf.length >= 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return "image/jpeg";
+  if (
+    buf.length >= 8 &&
+    buf.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))
+  ) {
+    return "image/png";
   }
-  if (file.size > MAX_BYTES) {
-    throw new MediaValidationError(
-      `File too large. Maximum size is ${MAX_BYTES / 1024 / 1024} MB`
-    );
+  if (buf.length >= 6 && (buf.toString("latin1", 0, 6) === "GIF87a" || buf.toString("latin1", 0, 6) === "GIF89a")) {
+    return "image/gif";
+  }
+  if (buf.length >= 12 && buf.toString("latin1", 0, 4) === "RIFF" && buf.toString("latin1", 8, 12) === "WEBP") {
+    return "image/webp";
+  }
+  return null;
+}
+
+export async function readUploadedImage(file: File): Promise<ValidatedImage> {
+  if (file.size > MAX_IMAGE_BYTES) {
+    throw new MediaValidationError(`File too large. Maximum size is ${MAX_IMAGE_BYTES / 1024 / 1024} MB`);
   }
 
-  const id = uuidv4().replace(/-/g, "");
-  const safeName = `${id}_${sanitizeFilename(file.name)}`;
-  const uploadsDir = join(process.cwd(), "public", "uploads");
-
-  await mkdir(uploadsDir, { recursive: true });
-
-  const bytes = await file.arrayBuffer();
-  const buffer = Buffer.from(bytes);
-  await writeFile(join(uploadsDir, safeName), buffer);
+  const data = Buffer.from(await file.arrayBuffer());
+  const mimeType = detectImageType(data);
+  if (!mimeType || !ALLOWED_MIME.has(mimeType)) {
+    throw new MediaValidationError("Only JPEG, PNG, GIF, and WebP images are allowed");
+  }
 
   return {
-    storageKey: `uploads/${safeName}`,
-    url: `/uploads/${safeName}`,
-    filename: file.name,
-    mimeType: file.type,
-    sizeBytes: file.size,
+    filename: sanitizeFilename(file.name) || "image",
+    mimeType,
+    sizeBytes: data.length,
+    data,
   };
 }

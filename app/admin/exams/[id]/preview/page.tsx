@@ -5,6 +5,7 @@ import { requireAdmin } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { buildRandomizedOrders } from "@/lib/exam/randomize";
 import { canAccessCourse } from "@/lib/courseAccess";
+import { questionTypeInfo } from "@/lib/exam/questionTypes";
 
 export const metadata: Metadata = { title: "Exam Preview" };
 export const dynamic = "force-dynamic"; // re-randomize on each load
@@ -208,7 +209,7 @@ export default async function PreviewPage({ params, searchParams }: Props) {
             <div className="flex-1">
               <div className="flex items-center gap-2 mb-2">
                 <span className="text-xs font-medium text-muted-foreground">Q{currentIndex + 1}</span>
-                <span className="text-xs rounded bg-muted px-1.5 py-0.5 font-mono">{currentQ.type}</span>
+                <span className="text-xs rounded bg-muted px-1.5 py-0.5">{questionTypeInfo(currentQ.type).label}</span>
                 <span className="text-xs text-muted-foreground">
                   {Number(currentQ.marks)} mark{Number(currentQ.marks) !== 1 ? "s" : ""}
                   {Number(currentQ.negativeMarks) > 0 && ` · -${Number(currentQ.negativeMarks)} negative`}
@@ -232,7 +233,7 @@ export default async function PreviewPage({ params, searchParams }: Props) {
                   <span className="w-5 h-5 flex items-center justify-center rounded-full border border-border text-xs text-muted-foreground shrink-0">
                     {currentQ.type === "MSQ" ? "□" : "○"}
                   </span>
-                  <span className="text-foreground">{opt.text}</span>
+                  <span className="text-foreground whitespace-pre-wrap">{opt.text}</span>
                   {/* In preview, show correct answer for admin reference */}
                   {opt.isCorrect && (
                     <span className="ml-auto text-xs text-green-700 dark:text-green-400 font-medium shrink-0">

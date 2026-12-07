@@ -9,6 +9,9 @@ import {
 } from "@/lib/ai/extractQuestions";
 import { requireExamAccess } from "@/lib/courseAccess";
 
+// AI extraction of a large file can take well over Vercel's default timeout.
+export const maxDuration = 60;
+
 const MAX_PDF_SIZE = 10 * 1024 * 1024; // 10 MB
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {

@@ -30,7 +30,6 @@ export async function POST(
           numericalAnswer: true,
         },
       },
-      randomizedQuestionOrder: true,
     },
   });
 

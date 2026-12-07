@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { mediaUrl } from "@/lib/utils/mediaUrl";
 import { buildResultSummary, isResultVisibleToStudent } from "@/lib/results/resultDomain";
 import type { PerQuestionMark } from "@/lib/results/resultDomain";
 
@@ -121,6 +122,7 @@ export async function GET(
       numericalTolerance: true,
       textAnswer: true,
       displayOrder: true,
+      mediaAsset: { select: { id: true } },
       options: {
         orderBy: { displayOrder: "asc" },
         select: { id: true, text: true, isCorrect: true },
@@ -147,6 +149,7 @@ export async function GET(
       text: q.text,
       displayOrder: q.displayOrder,
       marks: Number(q.marks),
+      mediaUrl: q.mediaAsset ? mediaUrl(q.mediaAsset.id) : null,
       // Student's response
       selectedOptionIds: resp
         ? (Array.isArray(resp.selectedOptionIds)

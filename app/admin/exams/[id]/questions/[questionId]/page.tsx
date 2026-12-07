@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { mediaUrl } from "@/lib/utils/mediaUrl";
 import dynamic from "next/dynamic";
 import type { QuestionType } from "@/components/admin/QuestionForm";
 import { PageSpinner } from "@/components/Spinner";
@@ -126,7 +127,7 @@ export default async function EditQuestionPage({
             mediaAsset: question.mediaAsset
               ? {
                   id: question.mediaAsset.id,
-                  url: `/${question.mediaAsset.storageKey}`,
+                  url: mediaUrl(question.mediaAsset.id),
                   filename: question.mediaAsset.filename,
                 }
               : null,

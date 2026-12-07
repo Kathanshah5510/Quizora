@@ -267,6 +267,7 @@ function QuestionPreview({ question }: { question: QuestionRow }) {
       {/* Image thumbnail for IMAGE_BASED */}
       {question.mediaUrl && (
         <Image
+          unoptimized
           src={question.mediaUrl}
           alt="Question image"
           width={600}
