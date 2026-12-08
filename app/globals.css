@@ -150,6 +150,40 @@ body {
   .spinner { animation-duration: 2.4s; }
 }
 
+/* ── Urgent timer ──
+   Applied once the last fifth of the time begins: red text on a soft red pill
+   that slowly "breathes" (grows and glows) so it draws the eye. */
+.timer-urgent {
+  display: inline-block;
+  color: var(--destructive);
+  background: oklch(0.6 0.24 27 / 0.12);
+  border-radius: 9999px;
+  padding: 0.05rem 0.65rem;
+  animation: timer-breathe 1.8s ease-in-out infinite;
+}
+@keyframes timer-breathe {
+  0%, 100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 oklch(0.6 0.24 27 / 0);
+  }
+  50% {
+    transform: scale(1.1);
+    box-shadow: 0 0 0 7px oklch(0.6 0.24 27 / 0.2), 0 0 18px oklch(0.6 0.24 27 / 0.35);
+  }
+}
+
+.time-warning { animation: time-warning-in 0.35s ease-out; }
+@keyframes time-warning-in {
+  from { opacity: 0; transform: translateY(-8px); }
+  to   { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* Keep the red and a static ring; drop only the movement. */
+  .timer-urgent { animation: none; box-shadow: 0 0 0 4px oklch(0.6 0.24 27 / 0.2); }
+  .time-warning { animation: none; }
+}
+
 /* ── Rich text (question/explanation Markdown) ──
    Renders admin-authored formatting — bold, italic, underline, inline code,
    code blocks, lists — matching what the editor toolbar in RichTextEditor

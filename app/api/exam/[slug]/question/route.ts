@@ -53,6 +53,7 @@ export async function GET(
         select: {
           id: true,
           allowBacktracking: true,
+          durationMinutes: true,
           timerMode: true,
           perQuestionSeconds: true,
           fullScreenRequired: true,
@@ -158,6 +159,8 @@ export async function GET(
     totalQuestions,
     allowBacktracking: attempt.exam.allowBacktracking,
     remainingSeconds: timer.remainingSeconds,
+    // Whole-quiz length, so the client can warn when the last fifth begins.
+    totalSeconds: attempt.exam.durationMinutes * 60,
     timerMode: attempt.exam.timerMode,
     perQuestionSeconds: attempt.exam.perQuestionSeconds ?? null,
     fullScreenRequired: attempt.exam.fullScreenRequired,

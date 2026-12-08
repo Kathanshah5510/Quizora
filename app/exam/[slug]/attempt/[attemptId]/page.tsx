@@ -8,6 +8,7 @@ import { useExamGuard } from "@/components/exam/useExamGuard";
 import ThemeToggle from "@/components/ThemeToggle";
 import RichText from "@/components/RichText";
 import { questionTypeInfo } from "@/lib/exam/questionTypes";
+import { isTimeLow, stepTimeWarning } from "@/lib/exam/timerWarning";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -39,6 +40,7 @@ interface QuestionPayload {
   totalQuestions: number;
   allowBacktracking: boolean;
   remainingSeconds: number;
+  totalSeconds: number;
   timerMode: string;
   perQuestionSeconds: number | null;
   fullScreenRequired: boolean;
@@ -241,6 +243,8 @@ function ExamSessionInner() {
   const [payload, setPayload] = useState<QuestionPayload | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [remainingSeconds, setRemainingSeconds] = useState<number>(0);
+  const [totalSeconds, setTotalSeconds] = useState<number>(0);
+  const [timeWarning, setTimeWarning] = useState<string | null>(null);
   const [timerReady, setTimerReady] = useState(false);
   const [totalQuestions, setTotalQuestions] = useState(0);
   const [allowBacktracking, setAllowBacktracking] = useState(false);
@@ -259,6 +263,7 @@ function ExamSessionInner() {
 
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const perQTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const warningRaisedRef = useRef(false);
 
   // Read session token from sessionStorage on mount (never from URL)
   useEffect(() => {
@@ -302,6 +307,7 @@ function ExamSessionInner() {
 
         setPayload(data);
         setRemainingSeconds(data.remainingSeconds);
+        setTotalSeconds(data.totalSeconds ?? 0);
         setTimerReady(true);
         setTotalQuestions(data.totalQuestions);
         // PER_QUESTION mode: backtracking is never allowed
@@ -504,6 +510,27 @@ function ExamSessionInner() {
     }
   };
 
+  // ── Time warning: last fifth of the time ─────────────────────────────────────
+  const isPQ = timerMode === "PER_QUESTION";
+  const displayTime = isPQ ? perQuestionRemaining : remainingSeconds;
+  // Whole quiz: a fifth of the exam. Per-question mode: a fifth of each question's limit.
+  const isLow = isTimeLow(displayTime, isPQ ? (perQuestionSeconds ?? 0) : totalSeconds);
+  // The banner is for the whole-quiz clock only; per-question timers run out every ~30s.
+  const bannerLow = !isPQ && isLow;
+
+  useEffect(() => {
+    const step = stepTimeWarning(warningRaisedRef.current, bannerLow, displayTime);
+    warningRaisedRef.current = step.raised;
+    if (step.action === "show") setTimeWarning(step.message);
+    else if (step.action === "hide") setTimeWarning(null);
+  }, [bannerLow]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (!timeWarning) return;
+    const t = setTimeout(() => setTimeWarning(null), 12000);
+    return () => clearTimeout(t);
+  }, [timeWarning]);
+
   // ── Session missing ──────────────────────────────────────────────────────────
   if (sessionMissing) {
     return (
@@ -571,12 +598,6 @@ function ExamSessionInner() {
       </div>
     );
   }
-
-  const isPQ = timerMode === "PER_QUESTION";
-  const displayTime = isPQ ? perQuestionRemaining : remainingSeconds;
-  const isLow = isPQ
-    ? displayTime > 0 && displayTime <= 10
-    : displayTime > 0 && displayTime <= 300; // ≤ 5 min whole-quiz / ≤ 10 s per-question
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
@@ -655,7 +676,7 @@ function ExamSessionInner() {
           <div className="flex flex-col items-end">
             <div
               className={`font-mono font-bold text-base tabular-nums ${
-                isLow ? "text-destructive animate-pulse" : ""
+                isLow ? "timer-urgent" : ""
               }`}
               aria-label={`Time remaining: ${formatTime(displayTime)}`}
               aria-live="off"
@@ -670,6 +691,33 @@ function ExamSessionInner() {
           </div>
         </div>
       </header>
+
+      {/* Low-time banner — floats under the header so the question never shifts */}
+      {timeWarning && (
+        <div className="pointer-events-none fixed inset-x-0 top-14 z-30 flex justify-center px-4">
+          <div
+            role="alert"
+            aria-live="assertive"
+            className="time-warning pointer-events-auto flex w-full max-w-md items-start gap-3 rounded-xl border border-destructive/40 bg-card px-4 py-3 shadow-lg"
+          >
+            <span className="text-xl leading-none" aria-hidden="true">⏰</span>
+            <div className="flex-1 text-sm">
+              <p className="font-semibold text-destructive">About {timeWarning} left</p>
+              <p className="text-muted-foreground mt-0.5">
+                Review your answers and submit before time runs out.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setTimeWarning(null)}
+              aria-label="Dismiss time warning"
+              className="text-muted-foreground hover:text-foreground transition-colors leading-none"
+            >
+              ✕
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Question area */}
       <main className="flex-1 max-w-3xl mx-auto w-full px-4 py-6">
