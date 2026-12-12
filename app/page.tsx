@@ -1,11 +1,33 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import ThemeToggle from "@/components/ThemeToggle";
+import { SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SITE_URL } from "@/lib/site";
 
 export const metadata: Metadata = {
-  title: "Quizora — AI-Powered Exam Platform",
-  description:
-    "AI-powered grading, real-time monitoring, and bulletproof exam security — all in one platform.",
+  title: SITE_TITLE,
+  description: SITE_DESCRIPTION,
+  alternates: { canonical: "/" },
+};
+
+// Structured data that tells search engines what the site is.
+const structuredData = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      name: SITE_NAME,
+      url: `${SITE_URL}/`,
+      description: SITE_DESCRIPTION,
+    },
+    {
+      "@type": "SoftwareApplication",
+      name: SITE_NAME,
+      url: `${SITE_URL}/`,
+      description: SITE_DESCRIPTION,
+      applicationCategory: "EducationalApplication",
+      operatingSystem: "Web",
+    },
+  ],
 };
 
 const ArrowIcon = () => (
@@ -123,6 +145,10 @@ const steps = [
 export default function LandingPage() {
   return (
     <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, "\\u003c") }}
+      />
       <style>{`
         @keyframes blob {
           0%,100% { transform: translate(0,0) scale(1); }
@@ -274,6 +300,25 @@ export default function LandingPage() {
                 </div>
               ))}
             </div>
+          </div>
+        </section>
+
+        {/* ── About ── */}
+        <section className="pt-24">
+          <div className="mx-auto max-w-3xl px-6 text-center">
+            <h2 className="text-3xl font-black tracking-tight mb-5">What is Quizora?</h2>
+            <p className="text-muted-foreground leading-relaxed mb-4">
+              Quizora is an online exam platform for colleges, coaching classes and teachers
+              who want to run quizzes and tests in the browser. Teachers build an exam, add
+              their students and share a link. Students answer on their own devices, with
+              nothing to install.
+            </p>
+            <p className="text-muted-foreground leading-relaxed">
+              Questions can be typed in or imported from PDF, Excel and CSV files. Exams
+              support multiple choice, multiple select, true or false, numerical, short
+              answer and image-based questions, with negative marking, random question
+              selection, timers, live monitoring and downloadable results.
+            </p>
           </div>
         </section>
 

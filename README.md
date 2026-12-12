@@ -4,8 +4,6 @@ A full-stack online exam platform built with Next.js 15. Designed for academic i
 
 **Live:** [quizora-inky.vercel.app](https://quizora-inky.vercel.app)
 
-<!-- > Originally built for **IE403 — Machine Learning** at DA-IICT (Dhirubhai Ambani Institute of Information and Communication Technology). -->
-
 ---
 
 ## Features

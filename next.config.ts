@@ -53,6 +53,9 @@ const securityHeaders = [
   { key: "X-XSS-Protection", value: "1; mode=block" },
 ];
 
+// Pages that must never appear in search results (exam links, admin, sign-in).
+const privatePaths = ["/admin/:path*", "/exam/:path*", "/login", "/api/:path*"];
+
 const nextConfig: NextConfig = {
   // Allow large image uploads for question media
   experimental: {
@@ -67,6 +70,10 @@ const nextConfig: NextConfig = {
         source: "/(.*)",
         headers: securityHeaders,
       },
+      ...privatePaths.map((source) => ({
+        source,
+        headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
+      })),
     ];
   },
 };
